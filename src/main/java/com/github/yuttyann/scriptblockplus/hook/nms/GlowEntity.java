@@ -18,8 +18,8 @@ package com.github.yuttyann.scriptblockplus.hook.nms;
 import static com.github.yuttyann.scriptblockplus.utils.reflect.Reflection.*;
 import static com.github.yuttyann.scriptblockplus.utils.server.NetMinecraft.*;
 import static com.github.yuttyann.scriptblockplus.utils.server.minecraft.Minecraft.*;
+import static com.github.yuttyann.scriptblockplus.utils.version.McVersion.V_1_21_5;
 import static com.github.yuttyann.scriptblockplus.utils.version.McVersion.V_26_2;
-import static com.github.yuttyann.scriptblockplus.utils.version.McVersion.V_26_3;
 import static java.lang.reflect.Modifier.*;
 
 import java.util.UUID;
@@ -47,16 +47,16 @@ public final class GlowEntity {
     private static final Object SCALE_ATTRIBUTE;
 
     static {
-        var moveMethod = method(WORLD_ENTITY.getClass("Entity"))
+        var syncMethod = method(WORLD_ENTITY.getClass("Entity"))
                 .modifiers(PUBLIC, -STATIC, -FINAL)
                 .returnType(void.class)
                 .parameterTypes(double.class, double.class, double.class, float.class, float.class);
-        if (V_26_3.isSupported()) {
-            // 26.3で位置と向きを同期するメソッドがmoveToからsnapToに改名され、
+        if (V_1_21_5.isSupported()) {
+            // 1.21.5で位置と向きを同期するメソッドがmoveToからsnapToに改名され、
             // 同じ引数構成のabsSnapToも追加されたため、名前で一意に特定します。
-            moveMethod.name("snapTo");
+            syncMethod.name("snapTo");
         }
-        moveMethod.findFirst("Entity.moveTo");
+        syncMethod.findFirst("GlowEntity.syncPosition");
         if (V_26_2.isSupported()) {
             method(CraftBukkit.ENTITY.getClass("CraftAbstractCubeMob"))
                 .modifiers(PUBLIC, -STATIC)
@@ -158,7 +158,7 @@ public final class GlowEntity {
         } else {
             cube.setInvisible(true);
         }
-        methods().invoke("Entity.moveTo", nmsCube, blockCoords.getX() + 0.5D, blockCoords.getY(), blockCoords.getZ() + 0.5D, 0.0F, 0.0F);
+        methods().invoke("GlowEntity.syncPosition", nmsCube, blockCoords.getX() + 0.5D, blockCoords.getY(), blockCoords.getZ() + 0.5D, 0.0F, 0.0F);
         var glowEntity = new GlowEntity(cube.getEntityId(), cube.getUniqueId(), nmsCube, scaleAttribute, sbPlayer, teamColor, blockCoords, flagSize);
         teamColor.getTeam().addEntry(glowEntity.uuid.toString());
         return glowEntity;
